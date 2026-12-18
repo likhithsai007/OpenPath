@@ -30,6 +30,8 @@ public record RegisterRequest(
         @Size(max = 16, message = "Preferred language code must not exceed 16 characters")
         String preferredLanguage,
 
-        Boolean reminderOptIn
+        Boolean reminderOptIn,
+
+        String reviewerInviteCode
 ) {
 }

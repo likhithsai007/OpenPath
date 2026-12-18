@@ -1,0 +1,4 @@
+concept,description
+Semantic HTML,Use headings and landmarks to describe page structure
+Keyboard access,Make each interactive control reachable with the keyboard
+Text alternatives,Describe meaningful images with useful alternative text

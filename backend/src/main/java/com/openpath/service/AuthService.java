@@ -4,6 +4,7 @@ import com.openpath.dto.auth.AuthResponse;        // DTO from com.openpath.dto.a
 import com.openpath.dto.auth.LoginRequest;        // DTO from com.openpath.dto.auth
 import com.openpath.dto.auth.RegisterRequest;     // DTO from com.openpath.dto.auth
 import com.openpath.entity.User;                  // Entity from com.openpath.entity
+import com.openpath.entity.enums.UserRole;
 import com.openpath.exception.ConflictException;  // Maps to 409 Conflict via GlobalExceptionHandler
 import com.openpath.exception.UnauthorizedException; // Maps to 401 Unauthorized via GlobalExceptionHandler
 import com.openpath.repository.UserRepository;    // JPA repository from com.openpath.repository
@@ -15,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
@@ -25,6 +27,9 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    @Value("${app.security.reviewer-invite-code:}")
+    private String reviewerInviteCode;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;       // Bean from com.openpath.config.SecurityConfig
@@ -37,6 +42,10 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
+
+        if (request.role() == UserRole.REVIEWER && !validReviewerInvite(request.reviewerInviteCode())) {
+            throw new com.openpath.exception.ForbiddenOperationException("Reviewer registration requires an administrator-issued invite code");
+        }
 
         // Throw ConflictException (com.openpath.exception) -> GlobalExceptionHandler returns 409
         if (userRepository.existsByEmail(normalizedEmail)) {
@@ -55,6 +64,13 @@ public class AuthService {
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(new UserPrincipal(saved));
         return toAuthResponse(saved, token);
+    }
+
+    private boolean validReviewerInvite(String supplied) {
+        return reviewerInviteCode != null && !reviewerInviteCode.isBlank() && supplied != null &&
+                java.security.MessageDigest.isEqual(
+                        reviewerInviteCode.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        supplied.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**

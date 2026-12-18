@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS learning_resources (
     format VARCHAR(32) NOT NULL,
     duration_minutes INT NOT NULL,
     url VARCHAR(1024) NOT NULL,
+    storage_key VARCHAR(255) NULL,
+    original_filename VARCHAR(255) NULL,
+    content_type VARCHAR(160) NULL,
+    uploaded_file BOOLEAN NOT NULL DEFAULT FALSE,
     file_size_mb DECIMAL(8, 2) NULL,
     low_bandwidth BOOLEAN NOT NULL DEFAULT FALSE,
     accessibility_attrs JSON NOT NULL,
@@ -117,4 +121,16 @@ CREATE TABLE IF NOT EXISTS resource_view_events (
     PRIMARY KEY (id),
     CONSTRAINT fk_view_event_resource FOREIGN KEY (resource_id) REFERENCES learning_resources (id),
     CONSTRAINT fk_view_event_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    type VARCHAR(120) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at TIMESTAMP NULL,
+    PRIMARY KEY (id),
+    INDEX idx_notifications_user_read (user_id, read_at),
+    CONSTRAINT fk_notification_user FOREIGN KEY (user_id) REFERENCES users (id)
 );

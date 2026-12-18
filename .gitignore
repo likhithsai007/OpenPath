@@ -12,6 +12,7 @@
 # ==========================================
 backend/target/
 **/target/
+backend/uploads/
 !.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar

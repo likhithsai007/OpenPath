@@ -70,6 +70,19 @@ public class LearningResource {
     @Column(nullable = false, length = 1024)
     private String url;
 
+    @Column(name = "storage_key", length = 255)
+    private String storageKey;
+
+    @Column(name = "original_filename", length = 255)
+    private String originalFilename;
+
+    @Column(name = "content_type", length = 160)
+    private String contentType;
+
+    @Builder.Default
+    @Column(name = "uploaded_file", nullable = false)
+    private Boolean uploadedFile = false;
+
     @Column(name = "file_size_mb", precision = 8, scale = 2)
     private BigDecimal fileSizeMb;
 

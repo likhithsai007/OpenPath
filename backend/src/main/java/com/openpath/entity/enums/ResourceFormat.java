@@ -4,5 +4,10 @@ public enum ResourceFormat {
     VIDEO,
     AUDIO,
     PDF,
-    ARTICLE
+    ARTICLE,
+    DOC,
+    DOCX,
+    XLS,
+    XLSX,
+    CSV
 }

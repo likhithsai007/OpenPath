@@ -1,0 +1,1756 @@
+{
+  "info": {
+    "name": "OpenPath API - Judge Demo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run all 42 requests in order with one iteration. Import OpenPath.local.postman_environment.json and set its local reviewerInviteCode to match the backend REVIEWER_INVITE_CODE. Request 01 starts a fresh run; tokens/IDs save automatically. Intentional 4xx responses have passing assertions. See postman/README.md for setup, presentation, upload, and troubleshooting. Creates disposable accounts and demo data; use your local demo API."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api",
+      "type": "string"
+    },
+    {
+      "key": "reviewerInviteCode",
+      "value": "",
+      "type": "string",
+      "description": "Set only in your local environment to match backend REVIEWER_INVITE_CODE."
+    },
+    {
+      "key": "demoPassword",
+      "value": "DemoPass123!",
+      "type": "string",
+      "description": "Password for disposable demo accounts."
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "learnerEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "contributorEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewerEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "learnerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "contributorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "learnerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "contributorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resourceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pathId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "enrollmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Authentication - start here",
+      "item": [
+        {
+          "name": "01 Register learner and reset demo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Start here for each fresh run. Generates unique emails and clears old tokens/IDs. Do not resend during an active demo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Learner\",\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"LEARNER\",\n  \"preferredLanguage\": \"en\",\n  \"reminderOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('runId');",
+                  "pm.collectionVariables.unset('learnerEmail');",
+                  "pm.collectionVariables.unset('contributorEmail');",
+                  "pm.collectionVariables.unset('reviewerEmail');",
+                  "pm.collectionVariables.unset('learnerToken');",
+                  "pm.collectionVariables.unset('contributorToken');",
+                  "pm.collectionVariables.unset('reviewerToken');",
+                  "pm.collectionVariables.unset('learnerId');",
+                  "pm.collectionVariables.unset('contributorId');",
+                  "pm.collectionVariables.unset('reviewerId');",
+                  "pm.collectionVariables.unset('resourceId');",
+                  "pm.collectionVariables.unset('pathId');",
+                  "pm.collectionVariables.unset('itemId');",
+                  "pm.collectionVariables.unset('enrollmentId');",
+                  "pm.collectionVariables.unset('notificationId');",
+                  "const runId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "pm.collectionVariables.set('learnerEmail', 'openpath.learner.' + runId + '@example.com');",
+                  "pm.collectionVariables.set('contributorEmail', 'openpath.contributor.' + runId + '@example.com');",
+                  "pm.collectionVariables.set('reviewerEmail', 'openpath.reviewer.' + runId + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"LEARNER\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('learnerEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('learnerToken', String(body.token));",
+                  "pm.collectionVariables.set('learnerId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Login learner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves learnerToken automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"LEARNER\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('learnerEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('learnerToken', String(body.token));",
+                  "pm.collectionVariables.set('learnerId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Register contributor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Creates a contributor for this run.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Contributor\",\n  \"email\": \"{{contributorEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"CONTRIBUTOR\",\n  \"preferredLanguage\": \"en\",\n  \"reminderOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"CONTRIBUTOR\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('contributorEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('contributorToken', String(body.token));",
+                  "pm.collectionVariables.set('contributorId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Login contributor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves contributorToken automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{contributorEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"CONTRIBUTOR\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('contributorEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('contributorToken', String(body.token));",
+                  "pm.collectionVariables.set('contributorId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Register reviewer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Set the local environment reviewerInviteCode to match the backend REVIEWER_INVITE_CODE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Reviewer\",\n  \"email\": \"{{reviewerEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"REVIEWER\",\n  \"preferredLanguage\": \"en\",\n  \"reminderOptIn\": false,\n  \"reviewerInviteCode\": \"{{reviewerInviteCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"REVIEWER\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('reviewerEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('reviewerToken', String(body.token));",
+                  "pm.collectionVariables.set('reviewerId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Login reviewer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Saves reviewerToken automatically.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{reviewerEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct account role\", () => pm.expect(body.role).to.eql(\"REVIEWER\"));",
+                  "pm.test(\"Correct account email\", () => pm.expect(body.email).to.eql(pm.collectionVariables.get('reviewerEmail')));",
+                  "pm.test('JWT and user ID returned', () => { pm.expect(body.token).to.be.a('string').and.match(/^[^.]+\\.[^.]+\\.[^.]+$/); pm.expect(body.userId).to.be.a('number').and.above(0); pm.expect(body.tokenType).to.eql('Bearer'); });",
+                  "pm.collectionVariables.set('reviewerToken', String(body.token));",
+                  "pm.collectionVariables.set('reviewerId', String(body.userId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Resource submission and review",
+      "item": [
+        {
+          "name": "07 Create draft resource",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources",
+            "description": "Saves the returned resourceId; no hardcoded database IDs.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Accessible HTML demo {{runId}}\",\n  \"topic\": \"Web\",\n  \"language\": \"en\",\n  \"level\": \"BEGINNER\",\n  \"format\": \"ARTICLE\",\n  \"durationMinutes\": 20,\n  \"url\": \"https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML\",\n  \"fileSizeMb\": 0.2,\n  \"lowBandwidth\": true,\n  \"accessibilityAttrs\": \"{\\\"captions\\\":true,\\\"keyboardNavigation\\\":true,\\\"altText\\\":true,\\\"contrast\\\":true,\\\"documentFormat\\\":true}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Resource starts as DRAFT\", () => pm.expect(body.status).to.eql('DRAFT'));",
+                  "pm.test('Resource ID returned', () => pm.expect(body.id).to.be.a('number').and.above(0));",
+                  "pm.collectionVariables.set('resourceId', String(body.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 List my contributed resources",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/mine?sort=updatedAt,desc&size=100",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Draft belongs to this contributor', () => pm.expect(body.content.some(r => String(r.id) === pm.collectionVariables.get('resourceId') && r.status === 'DRAFT')).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Draft is hidden from the public - expected 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}",
+            "description": "Expected rejection: draft resources are hidden from the public."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 404) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(404); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Publish before approval - expected 422",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/publish",
+            "description": "Expected rejection: publication requires approval."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 422) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(422); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Submit resource for review",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/submit",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Resource is SUBMITTED\", () => pm.expect(body.status).to.eql('SUBMITTED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 View reviewer queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/review-queue?sort=createdAt,desc&size=100",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Submitted resource appears in queue', () => pm.expect(body.content.some(r => String(r.id) === pm.collectionVariables.get('resourceId') && r.status === 'SUBMITTED')).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Approve accessibility review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/review",
+            "description": "Record verified accessibility features and approve the resource. Unavailable or inapplicable features can remain false.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"checklistJson\": \"{\\\"captions\\\":false,\\\"keyboardNavigation\\\":true,\\\"altText\\\":true,\\\"contrast\\\":true,\\\"documentFormat\\\":true}\",\n  \"comments\": \"Judge demo: accessibility checklist completed.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Resource is APPROVED\", () => pm.expect(body.status).to.eql('APPROVED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Publish approved resource",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/publish",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Resource is PUBLISHED\", () => pm.expect(body.status).to.eql('PUBLISHED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Discover published resources with filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/resources?language=en&level=BEGINNER&format=ARTICLE&maxDuration=30&lowBandwidth=true&q={{runId}}&page=0&size=12",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Exactly this run matches\", () => pm.expect(body.totalElements).to.eql(1));",
+                  "pm.test(\"Published resource found\", () => pm.expect(String(body.content[0].id)).to.eql(pm.collectionVariables.get('resourceId')));",
+                  "pm.test(\"Low bandwidth metadata preserved\", () => pm.expect(body.content[0].lowBandwidth).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Read published resource and record a view",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Public resource is PUBLISHED\", () => pm.expect(body.status).to.eql('PUBLISHED'));",
+                  "pm.test(\"Correct resource returned\", () => pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('resourceId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Learning paths",
+      "item": [
+        {
+          "name": "17 Create learning path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/learning-paths",
+            "description": "Saves pathId and the actual path itemId. A path item ID is different from a resource ID.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Web basics {{runId}}\",\n  \"description\": \"An accessible introduction to HTML.\",\n  \"items\": [\n    {\n      \"resourceId\": \"{{resourceId}}\",\n      \"sequenceNo\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Path starts as DRAFT\", () => pm.expect(body.status).to.eql('DRAFT'));",
+                  "pm.test(\"Path contains one step\", () => pm.expect(body.items.length).to.eql(1));",
+                  "pm.test(\"Step uses published resource\", () => pm.expect(String(body.items[0].resourceId)).to.eql(pm.collectionVariables.get('resourceId')));",
+                  "pm.collectionVariables.set('pathId', String(body.id));",
+                  "pm.collectionVariables.set('itemId', String(body.items[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Publish learning path",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/learning-paths/{{pathId}}/publish",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Path is PUBLISHED\", () => pm.expect(body.status).to.eql('PUBLISHED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Discover published learning paths",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/learning-paths?sort=createdAt,desc&size=100",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Published path is discoverable', () => pm.expect(body.content.some(p => String(p.id) === pm.collectionVariables.get('pathId') && p.status === 'PUBLISHED')).to.eql(true));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Read published path with named steps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/learning-paths/{{pathId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct path returned\", () => pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('pathId')));",
+                  "pm.test(\"Correct path item returned\", () => pm.expect(String(body.items[0].id)).to.eql(pm.collectionVariables.get('itemId')));",
+                  "pm.test('Step has readable resource title', () => pm.expect(body.items[0].resourceTitle).to.include(pm.collectionVariables.get('runId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Learner activity",
+      "item": [
+        {
+          "name": "21 Bookmark published resource",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/bookmarks",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bookmark refers to this resource\", () => pm.expect(String(body.resourceId)).to.eql(pm.collectionVariables.get('resourceId')));",
+                  "pm.test(\"Bookmark belongs to this learner\", () => pm.expect(String(body.learnerId)).to.eql(pm.collectionVariables.get('learnerId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 List saved bookmarks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/bookmarks",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"One saved bookmark\", () => pm.expect(body.totalElements).to.eql(1));",
+                  "pm.test(\"Saved resource matches\", () => pm.expect(String(body.content[0].resourceId)).to.eql(pm.collectionVariables.get('resourceId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Enroll in published path",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/learning-paths/{{pathId}}/enroll",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 201) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Enrollment is ACTIVE\", () => pm.expect(body.status).to.eql('ACTIVE'));",
+                  "pm.test(\"Enrollment uses this path\", () => pm.expect(String(body.pathId)).to.eql(pm.collectionVariables.get('pathId')));",
+                  "pm.collectionVariables.set('enrollmentId', String(body.id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Complete the learning step",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/enrollments/{{enrollmentId}}/progress/{{itemId}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Step is COMPLETED\", () => pm.expect(body.status).to.eql('COMPLETED'));",
+                  "pm.test(\"Correct path item completed\", () => pm.expect(String(body.pathItemId)).to.eql(pm.collectionVariables.get('itemId')));",
+                  "pm.test('Completion time recorded', () => pm.expect(body.completedAt).to.exist);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Read saved progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/enrollments/{{enrollmentId}}/progress",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"One progress entry\", () => pm.expect(body.length).to.eql(1));",
+                  "pm.test(\"Completion persisted\", () => pm.expect(body[0].status).to.eql('COMPLETED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Verify path enrollment is completed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/enrollments",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"One enrollment\", () => pm.expect(body.length).to.eql(1));",
+                  "pm.test(\"Path automatically becomes COMPLETED\", () => pm.expect(body[0].status).to.eql('COMPLETED'));",
+                  "pm.test(\"Correct enrollment\", () => pm.expect(String(body[0].id)).to.eql(pm.collectionVariables.get('enrollmentId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Read learner notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/notifications?size=100",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Enrollment and completion notifications exist', () => { pm.expect(body.content.some(n => n.type === 'PATH_ENROLLMENT')).to.eql(true); pm.expect(body.content.some(n => n.type === 'PROGRESS_COMPLETED')).to.eql(true); });",
+                  "pm.collectionVariables.set('notificationId', String(body.content.find(n => n.type === 'PROGRESS_COMPLETED').id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Mark completion notification as read",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Correct notification\", () => pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('notificationId')));",
+                  "pm.test('Read timestamp set', () => pm.expect(body.readAt).to.exist);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Analytics and CSV export",
+      "item": [
+        {
+          "name": "29 Read accessibility analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/reports/accessibility",
+            "description": "Uses the default rolling date range. Totals include existing data; assertions require at least one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Demo activity appears in analytics', () => { for (const key of ['publishedResources', 'lowBandwidthResources', 'verifiedAccessibilityReviews', 'pathStarts', 'pathCompletions', 'resourceViews']) pm.expect(body[key], key).to.be.a('number').and.at.least(1); pm.expect(body.publishedByLanguage.en).to.be.at.least(1); pm.expect(body.publishedByFormat.ARTICLE).to.be.at.least(1); pm.expect(body.lowBandwidthCoveragePercent).to.be.within(0, 100); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 Export accessibility report as CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reviewerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/reports/accessibility.csv",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CSV download headers', () => { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'); pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment'); });",
+                  "pm.test('CSV report metrics', () => { const csv = pm.response.text(); pm.expect(csv).to.match(/^metric,value\\n/); for (const metric of ['publishedResources', 'lowBandwidthResources', 'lowBandwidthCoveragePercent', 'verifiedAccessibilityReviews', 'pathStarts', 'pathCompletions', 'resourceViews']) pm.expect(csv).to.include(metric + ','); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Expected validation and security errors",
+      "item": [
+        {
+          "name": "31 Invalid login email - expected 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Demonstrates email validation. Password length is validated during registration, not login.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 400) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(400); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "pm.test('Email validation explained', () => pm.expect(body.fieldErrors.email).to.be.a('string').and.not.empty);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 Wrong password - expected 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{demoPassword}}-wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 401) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(401); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Missing bearer token - expected 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/bookmarks",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 401) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(401); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 Learner cannot view reviewer queue - expected 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/review-queue",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 403) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(403); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 Reviewer registration requires invite - expected 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Reviewer\",\n  \"email\": \"openpath.noinvite.{{runId}}@example.com\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"REVIEWER\",\n  \"preferredLanguage\": \"en\",\n  \"reminderOptIn\": false,\n  \"reviewerInviteCode\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 403) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(403); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 Duplicate account - expected 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Learner\",\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"LEARNER\",\n  \"preferredLanguage\": \"en\",\n  \"reminderOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 409) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(409); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 Duplicate enrollment - expected 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/learning-paths/{{pathId}}/enroll",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 409) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(409); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 Duplicate bookmark - expected 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/bookmarks",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 409) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(409); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 Cannot resubmit published resource - expected 422",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{contributorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/submit",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 422) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(422); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 Missing resource - expected 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/resources/9223372036854775807",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 404) {",
+                  "const body = pm.response.json();",
+                  "pm.test('Structured API error', () => { pm.expect(body.status).to.eql(404); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.path).to.be.a('string'); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Remove bookmark and verify",
+      "item": [
+        {
+          "name": "41 Remove saved bookmark",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/resources/{{resourceId}}/bookmarks",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('No response body', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 Verify bookmark was removed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{learnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/bookmarks",
+            "description": "Demo accounts, resource/path, progress, notifications, and analytics remain available for inspection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "if (pm.response.code === 200) {",
+                  "const body = pm.response.json();",
+                  "pm.test(\"No remaining bookmarks\", () => pm.expect(body.totalElements).to.eql(0));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
